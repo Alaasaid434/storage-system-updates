@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b5bd6">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-b9gHe0fdwf52il3BvGw1gjzBI7BKSg35Dt0eBaPV0kk=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; connect-src https://www.googleapis.com https://sheets.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<title>نظام المخزن</title>
+<style>
+:root{--bg:#f4f5f9;--surface:#fff;--surface2:#f1f3f8;--border:#e4e7ee;--text:#151823;--muted:#5d6477;--accent:#5b5bd6;--accent-ink:#4a4ac4;--soft:#ededfc;--hero:#5b5bd6;--good:#1f9d55;--warn:#c97f00;--bad:#e5484d;--info:#0b8aa0;color-scheme:light}
+[data-theme=dark]{--bg:#0f1117;--surface:#171a22;--surface2:#1f232d;--border:#272c38;--text:#e8eaf0;--muted:#9aa1b5;--accent:#7c7cf0;--accent-ink:#a5a5fa;--soft:#23264a;--hero:#4646b4;--good:#3dd68c;--warn:#f5b942;--bad:#ff6b6b;--info:#3cc6dc;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,"Segoe UI",Roboto,"Noto Sans Arabic","SF Arabic",Tahoma,sans-serif;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+body.locked{overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,p,dl,dd{margin:0}h1{font-size:20px;line-height:1.3}h2{font-size:16px}
+small{font-size:13px;color:var(--muted)}
+.demo{background:var(--soft);color:var(--text);font-size:13px;text-align:center;padding:6px 16px}
+#login{min-height:100dvh;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:32px 24px}
+#mark{width:72px;height:72px;border-radius:20px;background:var(--hero);color:#fff;display:grid;place-content:center}
+#login small{max-width:36ch}#enter:disabled{opacity:.55}#problem{color:var(--text)!important;min-height:1.6em}
+#refresh.turning svg{animation:turn 1s linear infinite}@keyframes turn{to{transform:rotate(1turn)}}
+#login h1{font-size:26px}#login p{max-width:34ch;color:var(--muted)}
+#enter{background:var(--hero);color:#fff;font-weight:600;border-radius:12px;padding:13px 34px;margin-top:8px}
+header{position:sticky;top:0;z-index:2;background:var(--bg);padding:12px 16px 8px;display:flex;align-items:center;gap:4px}
+header>div{flex:1;min-width:0}
+@media(max-width:400px){header{padding-inline-end:8px;gap:0}.icon{width:40px!important}}
+.icon{width:44px;height:44px;border-radius:12px;display:grid;place-content:center;color:var(--muted);flex:none}
+.icon:hover{background:var(--surface2)}
+main{padding:4px 16px calc(92px + env(safe-area-inset-bottom));display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+nav{position:fixed;inset:auto 0 0;z-index:3;background:var(--surface);border-top:1px solid var(--border);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;display:grid;justify-items:center;gap:1px;font-size:12px;color:var(--muted);padding:5px 0;border-radius:12px}
+nav [aria-current]{color:var(--accent-ink);font-weight:700}
+.hero{background:var(--hero);color:#fff;border-radius:20px;padding:18px 20px;display:grid}
+.hero strong{font-size:38px;line-height:1.25;font-weight:700}
+.hero-note{opacity:.88;font-size:14px}.hero small{color:inherit;opacity:.88;display:block}
+.hero-row{display:flex;gap:12px;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid #ffffff40}
+.card,.tile{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.card{padding:14px 16px;min-width:0}
+.card-head,.day,.line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card-head{margin-bottom:6px}.day{margin:16px 4px 8px}.day h2{font-size:15px}.day>span{color:var(--muted);font-size:14px}
+.link{color:var(--accent-ink);font-size:14px;font-weight:600;padding:8px 0}
+.card.list{padding:2px 16px}
+.row{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--border);min-height:56px}
+.row:first-child{border-top:0}
+.row-main{display:grid;gap:1px;flex:1;min-width:0;overflow-wrap:anywhere}.row-end{display:grid;justify-items:end;gap:3px;flex:none}
+.row b{font-weight:600}.prices b{color:var(--text)}.qty{font-size:19px;line-height:1.2}.struck{text-decoration:line-through;color:var(--muted)}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tags:empty{display:none}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;line-height:1.5;border-radius:99px;padding:1px 9px;background:var(--surface2);color:var(--text);white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.good::before{background:var(--good)}.warn::before{background:var(--warn)}.bad::before{background:var(--bad)}.info::before{background:var(--info)}
+.delta{min-width:50px;text-align:center;font-weight:700;border-radius:10px;padding:5px 6px;background:var(--surface2)}
+.up{background:color-mix(in srgb,var(--good) 16%,transparent)}.down{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+@media(max-width:560px){.three>:first-child{grid-column:1/-1}}
+.sub .tag{background:var(--surface);border:1px solid var(--border)}
+header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile{padding:12px 14px;display:grid;align-content:start}.tile strong{font-size:20px;line-height:1.4;overflow-wrap:anywhere}
+.tile-label,.tile-note{font-size:13px;color:var(--muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px}.chips::-webkit-scrollbar{display:none}
+.line .chips{margin:0;padding:2px}
+.chip{flex:none;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:8px 15px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--soft);border-color:var(--accent);font-weight:600}
+select,.dates input{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 10px;font-size:14px;min-height:42px}
+.dates{display:flex;gap:10px}.dates label{flex:1;font-size:13px;color:var(--muted);display:grid;gap:3px;min-width:0}.dates input{color:var(--text);width:100%}
+.search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:0 13px;color:var(--muted)}
+.search:focus-within{border-color:var(--accent)}.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--text);padding:12px 0}
+.count{font-size:14px;color:var(--muted);margin:0 4px 8px}.count b{color:var(--text)}
+.empty{color:var(--muted);padding:18px 4px;text-align:center}
+.more{width:100%;text-align:center;padding:14px;margin-top:10px;font-weight:600;color:var(--accent-ink)}
+dl>div{display:flex;justify-content:space-between;gap:16px;padding:7px 0}dt{color:var(--muted)}dd{font-weight:600;text-align:end;overflow-wrap:anywhere}
+.totals{border-top:1px solid var(--border);margin-top:4px;padding-top:6px}.totals .big dd{font-size:20px}.totals .big dt{color:var(--text);font-weight:600}
+.chart{position:relative;min-height:190px;touch-action:pan-y}.chart svg{display:block}
+.bar{fill:var(--accent)}.bar.on{fill:var(--accent-ink)}.grid{stroke:var(--border)}.axis{stroke:var(--muted);opacity:.6}.tick{fill:var(--muted);font-size:12px}
+.chart rect{outline:0}
+.tip{position:absolute;top:0;left:0;background:var(--text);color:var(--surface);border-radius:10px;padding:6px 11px;font-size:13px;display:grid;pointer-events:none;white-space:nowrap;text-align:center}.tip b{font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}th{color:var(--muted);font-weight:500;font-size:13px;text-align:start}td,th{padding:8px 0;border-top:1px solid var(--border)}thead th{border:0}.end{text-align:end}
+.bars{display:grid;gap:4px}.hbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:7px 0;width:100%}.hbar b{font-weight:600}
+.hbar i{grid-column:1/-1;height:8px}.hbar u{display:block;height:8px;background:var(--accent);border-radius:4px 0 0 4px}.hbar small{grid-column:1/-1}
+#sheet{position:fixed;inset:0;z-index:5;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}
+#sheet-body{padding:4px 16px 40px;display:grid;gap:14px;max-width:720px;margin:auto;grid-template-columns:minmax(0,1fr)}
+#sheet header{max-width:720px;margin:auto}.sub{color:var(--muted);display:flex;flex-wrap:wrap;gap:4px;align-items:center;white-space:pre-wrap}
+#toast{position:fixed;z-index:9;inset:auto 16px 96px;margin:auto;width:fit-content;max-width:420px;background:var(--text);color:var(--bg);border-radius:12px;padding:11px 16px;font-size:14px}
+@media(min-width:860px){
+ #app{max-width:1120px;margin:auto;padding-inline-start:200px;position:relative}
+ nav{inset:0 auto 0 auto;inset-inline-start:max(0px,calc(50vw - 560px));width:190px;flex-direction:column;border:0;background:none;padding:84px 12px;gap:4px;pointer-events:none}
+ nav button{pointer-events:auto;flex:none;display:flex;gap:12px;font-size:15px;padding:11px 14px;align-items:center}nav [aria-current]{background:var(--soft)}
+ main{padding-bottom:40px}
+}
+@media(prefers-reduced-motion:no-preference){#sheet:not([hidden]){animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(14px)}}}
+</style>
+</head>
+<body>
+<section id="login">
+ <div id="mark"></div>
+ <h1>نظام المخزن</h1>
+ <p id="about">بضاعة المحل وفواتيره على موبايلك، للمشاهدة بس. ادخل بنفس إيميل جوجل اللي البرنامج شغال عليه.</p>
+ <button id="enter" type="button">الدخول بحساب جوجل</button>
+ <p id="problem" role="status"></p>
+ <small id="privacy">البيانات بتيجي من الدرايف بتاعك لموبايلك على طول، ومش بتتحفظ عند حد تاني.</small>
+</section>
+<div id="app" hidden>
+ <div class="demo" id="demo">نموذج: المحل والأرقام دي مش حقيقية</div>
+ <header>
+  <div><h1 id="title"></h1><small><span id="shop"></span> · <span id="synced"></span></small></div>
+  <button class="icon" id="eye" type="button"></button>
+  <button class="icon" id="refresh" type="button" aria-label="تحديث"></button>
+  <button class="icon" id="theme" type="button" aria-label="الوضع الداكن أو الفاتح"></button>
+  <button class="icon" id="logout" type="button" aria-label="خروج"></button>
+ </header>
+ <main id="page"></main>
+ <nav id="nav" aria-label="الصفحات"></nav>
+</div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+ <header><button class="icon" id="sheet-back" type="button" aria-label="رجوع"></button><div><h1 id="sheet-title"></h1></div></header>
+ <div id="sheet-body"></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="data"></script>
+<script>"use strict";
+/* ---------- the shop's data ---------- */
+const CLIENT_ID = "843728522699-08k9h5tm2162r9rsl35kuu7h7pc9p3em.apps.googleusercontent.com"; // the program's Google project, type "Web application" (not a secret)
+const DRIVE = "https://www.googleapis.com/auth/drive.file"; // the program's own permission: only the files it made
+const EXAMPLE = document.getElementById("data").textContent.trim(); // only in the demo file (build.py)
+const DAY = 864e5, pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+const parse = s => new Date(s.slice(0, 10) + "T00:00:00Z");
+const addDays = (s, n) => iso(new Date(+parse(s) + n * DAY));
+const localDay = () => { const n = new Date(); return `${n.getFullYear()}-${pad(n.getMonth() + 1)}-${pad(n.getDate())}`; };
+let TODAY = localDay();
+let DATA = { shop: "", inventories: [], products: [], sales: [], movements: [] };
+const MAIN = "main", PAY = { Cash: "نقدًا", Card: "بطاقة", Transfer: "تحويل" };
+const REASONS = { "Purchase": "شراء", "Return from customer": "مرتجع من عميل", "Found / Recount": "زيادة جرد", "Other": "أخرى", "Sale": "بيع", "Used in project": "استُخدم في مشروع", "Damaged / Defective": "تالف / معيب", "Lost / Recount": "عجز جرد", "Stock in": "إدخال مخزون", "Stock out": "صرف مخزون", // up to here: chosen from a list
+  "Undo": "تراجع", "Move": "نقل", "Sale (receipt)": "بيع (فاتورة)", "Return (receipt)": "إرجاع (فاتورة)", "Receipt cancelled": "إلغاء فاتورة", "Receipt edited": "تعديل فاتورة", "Initial stock": "رصيد افتتاحي", "Price change": "تغيير السعر", "Edited details": "تعديل البيانات", "Returns updated": "تحديث المرتجعات", "Manual correction": "تصحيح يدوي", "Product deleted": "حذف المنتج" };
+const reasonText = r => REASONS[r] || r;
+const ENGLISH = Object.fromEntries(Object.entries(REASONS).slice(0, 10).map(([e, a]) => [a, e])); // older versions stored the Arabic text
+
+/* Reading the sheet's tabs: the same rules as sheets.py, inventories.py and sales.py. */
+const txt = v => v == null ? "" : String(v).trim(), num = v => { const n = typeof v === "string" && !v.trim() ? 0 : Number(v); return Number.isFinite(n) ? n : 0; }, int = v => Math.trunc(num(v));
+const yes = v => ["TRUE", "YES", "1"].includes(txt(v).toUpperCase());
+function cleanStock(o) {
+  const out = {};
+  if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) if (int(v) > 0) out[k] = int(v);
+  return out;
+}
+function parseStock(text, quantity) { // made to agree with the total, as in database.py
+  let stock = {};
+  try { stock = cleanStock(text ? JSON.parse(text) : {}); } catch { /* typed by hand */ }
+  if (!Object.keys(stock).length) return quantity > 0 ? { [MAIN]: quantity } : {};
+  let diff = Math.max(0, quantity) - Object.values(stock).reduce((a, b) => a + b, 0);
+  if (diff > 0) stock[MAIN] = (stock[MAIN] || 0) + diff;
+  for (const k of [MAIN, ...Object.keys(stock).filter(k => k !== MAIN).sort((a, b) => stock[b] - stock[a])]) if (diff < 0) { const take = Math.min(-diff, stock[k] || 0); stock[k] = (stock[k] || 0) - take; diff += take; }
+  return cleanStock(stock);
+}
+function parseSale(text) {
+  let s; try { s = JSON.parse(text); } catch { return null; }
+  if (!s || !s.id || !s.number || !Array.isArray(s.lines) || !s.lines.length || !s.timestamp) return null;
+  const list = v => Array.isArray(v) ? v : [];
+  return { ...s, discount: num(s.discount), by: txt(s.by), name: txt(s.name), note: txt(s.note), payment: s.payment || "Cash", cancelled: !!s.cancelled, cancelled_at: txt(s.cancelled_at), cancelled_by: txt(s.cancelled_by),
+    lines: s.lines.map(l => ({ ...l, product_id: int(l.product_id), qty: int(l.qty), price: num(l.price), cost: num(l.cost), returned: int(l.returned) })),
+    returns: list(s.returns).map(r => ({ ...r, refund: num(r.refund), items: list(r.items) })), edits: list(s.edits) };
+}
+function fromTabs(tabs, title) {
+  const rows = t => (tabs[t] || []).slice(1).filter(r => r.some(v => txt(v)));
+  const products = rows("Products").filter(r => txt(r[0]) && !txt(r[13])).map(r => ({ id: int(r[0]), name: txt(r[1]), sku: txt(r[2]), category: txt(r[3]), location: txt(r[4]), unit_price: num(r[6]), returned_quantity: int(r[8]), min_quantity: int(r[9]), notes: txt(r[10]), pieces_per_box: Math.max(0, int(r[15])), stock: parseStock(txt(r[16]), int(r[5])), sell_price: Math.max(0, num(r[17])) }));
+  const movements = rows("Movements").map((r, i) => ({ at: txt(r[0]), pid: txt(r[1]) ? int(r[1]) : null, sku: txt(r[2]), name: txt(r[3]), change: int(r[4]), after: int(r[5]), reason: ENGLISH[txt(r[7])] || txt(r[7]), note: txt(r[8]), by: txt(r[10]), ref: txt(r[11]) || "row-" + (i + 2), undoes: txt(r[12]), inv: txt(r[13]), to: txt(r[14]) })).reverse();
+  const stored = rows("Inventories").filter(r => txt(r[0])).map(r => ({ id: txt(r[0]), name: txt(r[1]) || txt(r[0]), archived: yes(r[2]) }));
+  return { shop: title, products, movements, sales: rows("Sales").map(r => parseSale(txt(r[12]))).filter(Boolean), inventories: stored };
+}
+function use(data) {
+  const main = data.inventories.find(i => i.id === MAIN) || { id: MAIN, name: "Main inventory" };
+  if (main.name === "Main inventory") main.name = "المخزن الرئيسي";
+  data.inventories = [main, ...data.inventories.filter(i => i.id !== MAIN).sort((a, b) => a.name.localeCompare(b.name, "ar"))];
+  const newest = (a, b) => a < b ? 1 : a > b ? -1 : 0;
+  data.sales.sort((a, b) => newest(a.timestamp, b.timestamp) || newest(a.number, b.number)); data.movements.sort((a, b) => newest(a.at, b.at));
+  const removed = new Set(data.movements.filter(m => m.reason === "Mistake removed").map(m => m.undoes)); // a mistake undone within minutes is never shown
+  data.shown = data.movements.filter(m => m.reason !== "Mistake removed" && !removed.has(m.ref));
+  data.undone = new Set(data.movements.map(m => m.undoes).filter(Boolean));
+  DATA = data; TODAY = localDay();
+}
+function example() { // the example days always end today
+  const d = JSON.parse(EXAMPLE), shift = Math.round((parse(TODAY) - parse(d.made)) / DAY), move = s => s ? addDays(s, shift) + s.slice(10) : s;
+  for (const m of d.movements) m.at = move(m.at);
+  for (const s of d.sales) { s.timestamp = move(s.timestamp); s.cancelled_at = move(s.cancelled_at); for (const x of [...s.returns, ...s.edits]) x.timestamp = move(x.timestamp); }
+  return d;
+}
+
+/* ---------- Google: sign in and read (only GET: this page can never change the sheet) ---------- */
+class Problem extends Error { constructor(text, signin) { super(text); this.signin = signin; } }
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* not kept */ } } };
+const access = { // Google's pass for about an hour. Never revoke it: that would sign the shop's computers out too.
+  get() { try { const a = JSON.parse(store.get("pass")); return a && a.until > Date.now() + 60e3 ? a.token : ""; } catch { return ""; } },
+  ask(choose) {
+    return new Promise((done, fail) => {
+      if (!window.google || !google.accounts) return fail(new Problem("صفحة الدخول بتاعة جوجل ما فتحتش. اتأكد من النت وجرب تاني."));
+      google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: "openid https://www.googleapis.com/auth/userinfo.email " + DRIVE, prompt: choose ? "select_account" : "",
+        callback: a => {
+          if (a.error) return fail(new Problem("جوجل ما سمحش بالدخول. جرب تاني.", true));
+          if (!google.accounts.oauth2.hasGrantedAllScopes(a, DRIVE)) return fail(new Problem("لازم توافق على إذن ملفات البرنامج: ادخل تاني وعلّم على المربع.", true));
+          store.set("pass", JSON.stringify({ token: a.access_token, until: Date.now() + a.expires_in * 1000 })); done(a.access_token);
+        },
+        error_callback: e => fail(new Problem(e.type === "popup_failed_to_open" ? "المتصفح منع نافذة الدخول. اسمح بالنوافذ المنبثقة للصفحة دي وجرب تاني." : "نافذة الدخول اتقفلت قبل ما تكمل.", true)) }).requestAccessToken();
+    });
+  },
+};
+async function read(url, token) {
+  let answer; try { answer = await fetch(url, { headers: { Authorization: "Bearer " + token }, cache: "no-store" }); } catch { throw new Problem("مفيش نت. جرب تاني لما النت يرجع."); }
+  if (answer.status === 401) { store.set("pass", null); throw new Problem("محتاج تدخل بجوجل تاني.", true); }
+  if (answer.status === 429) throw new Problem("جوجل مشغول دلوقتي. استنى دقيقة وجرب تاني.");
+  if (!answer.ok) throw new Problem(`جوجل رجّع خطأ (${answer.status}). جرب تاني بعد شوية.`);
+  return answer.json();
+}
+async function readShop(token) {
+  const find = new URLSearchParams({ q: "appProperties has { key='storageSystem' and value='shop-data' } and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false", fields: "files(id,name)", orderBy: "createdTime", spaces: "drive" });
+  const [file] = (await read("https://www.googleapis.com/drive/v3/files?" + find, token)).files || [];
+  if (!file) throw new Problem("مفيش بيانات محل على الحساب ده. ادخل بنفس الإيميل اللي البرنامج شغال عليه على كمبيوتر المحل.", true);
+  const base = "https://sheets.googleapis.com/v4/spreadsheets/" + encodeURIComponent(file.id), there = (await read(base + "?fields=sheets.properties.title", token)).sheets.map(s => s.properties.title);
+  const names = ["Products", "Movements", "Sales", "Inventories"].filter(n => there.includes(n)); // a new shop has no receipts tab yet
+  const p = new URLSearchParams([["valueRenderOption", "UNFORMATTED_VALUE"], ...names.map(n => ["ranges", `'${n}'`])]);
+  const got = names.length ? (await read(base + "/values:batchGet?" + p, token)).valueRanges : [];
+  return fromTabs(Object.fromEntries(names.map((n, i) => [n, got[i].values || []])), file.name.replace(/^Storage System( – )?/, "") || "المحل");
+}
+const invName = id => (DATA.inventories.find(i => i.id === (id || MAIN)) || { name: id }).name;
+const places = () => DATA.inventories.filter(i => !i.archived);
+const product = id => DATA.products.find(p => p.id === id);
+
+/* ---------- the program's rules (statistics.py, day_summary.py, models.py) ---------- */
+const r2 = v => Math.round((v + Math.sign(v) * 1e-9) * 100) / 100;
+const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+const qty = (p, inv) => inv ? (p.stock[inv] || 0) : sum(Object.values(p.stock), x => x);
+const value = (p, inv) => qty(p, inv) * p.unit_price;
+const subtotal = s => r2(sum(s.lines, l => r2(l.qty * l.price)));
+const total = s => r2(subtotal(s) - s.discount);
+const factor = s => subtotal(s) ? total(s) / subtotal(s) : 0;
+const refunded = s => r2(sum(s.returns, r => r.refund));
+const net = s => s.cancelled ? 0 : r2(total(s) - refunded(s));
+const pieces = s => sum(s.lines, l => l.qty);
+function stockStatus(p, inv) {
+  if (qty(p, inv) === 0) return "out";
+  return (!inv || inv === MAIN) && p.min_quantity > 0 && qty(p) > 0 && qty(p, MAIN) <= p.min_quantity ? "low" : "ok";
+}
+function saleStatus(s) {
+  if (s.cancelled) return "cancelled";
+  const n = sum(s.lines, l => l.returned);
+  return !n ? "" : n >= pieces(s) ? "returned" : "partly";
+}
+function lineFor(s, item) {
+  const l = s.lines[item.line];
+  if (Number.isInteger(item.line) && l && (item.product_id == null || l.product_id === item.product_id)) return l;
+  return s.lines.find(x => x.product_id === item.product_id) || null;
+}
+function refundParts(s, ret) {
+  const found = ret.items.map(i => [i, lineFor(s, i)]).filter(x => x[1]);
+  let amounts = found.map(([i, l]) => i.qty * l.price * factor(s));
+  if (!sum(amounts, x => x)) amounts = found.map(([i]) => i.qty);
+  const whole = sum(amounts, x => x);
+  return found.map(([i, l], n) => [i, l, whole ? ret.refund * amounts[n] / whole : 0]);
+}
+function compute(first, last) {
+  const st = { units: 0, value: 0, profit: 0, complete: true, sales: 0, returned: 0, received: 0 };
+  const sold = new Map(), byInv = new Map(), byDay = new Map(), within = t => first <= t.slice(0, 10) && t.slice(0, 10) <= last;
+  const book = (s, day, l, n, amount, sign) => {
+    if (!sold.has(l.product_id)) sold.set(l.product_id, { id: l.product_id, name: l.name, units: 0, value: 0, profit: 0 });
+    const e = sold.get(l.product_id);
+    e.units += sign * n; e.value += sign * amount; st.units += sign * n; st.value += sign * amount;
+    if (l.cost > 0) { const gain = amount - n * l.cost; e.profit += sign * gain; st.profit += sign * gain; } else st.complete = false;
+    byInv.set(s.inventory, (byInv.get(s.inventory) || 0) + sign * amount);
+    byDay.set(day, (byDay.get(day) || 0) + sign * amount);
+  };
+  for (const s of DATA.sales) {
+    if (s.cancelled) continue;
+    if (within(s.timestamp)) { st.sales++; for (const l of s.lines) book(s, s.timestamp.slice(0, 10), l, l.qty, l.qty * l.price * factor(s), 1); }
+    for (const r of s.returns) if (within(r.timestamp)) for (const [i, l, amount] of refundParts(s, r)) {
+      book(s, r.timestamp.slice(0, 10), l, i.qty, amount, -1);
+      if (!i.defective) st.returned += i.qty;
+    }
+  }
+  const undone = DATA.undone;
+  const skip = ["Undo", "Mistake removed", "Move", "Sale (receipt)", "Return (receipt)", "Receipt cancelled", "Receipt edited"];
+  for (const m of DATA.movements) {
+    if (!within(m.at) || skip.includes(m.reason) || undone.has(m.ref)) continue;
+    if (m.reason === "Return from customer" && m.change > 0) st.returned += m.change;
+    else if (m.reason === "Returns updated") { const x = /^\s*(\d+)\s*->\s*(\d+)\s*$/.exec(m.note || ""); if (x && +x[2] > +x[1]) st.returned += x[2] - x[1]; }
+    else if (m.reason === "Purchase" && m.change > 0) st.received += m.change;
+  }
+  const low = x => x.name.toLowerCase(), cmp = (a, b) => low(a) < low(b) ? -1 : low(a) > low(b) ? 1 : 0;
+  st.best = [...sold.values()].filter(x => x.units > 0).sort((a, b) => b.units - a.units || b.value - a.value || cmp(a, b)).slice(0, 10);
+  st.unsold = DATA.products.filter(p => qty(p) > 0 && !((sold.get(p.id) || { units: 0 }).units > 0)).sort((a, b) => value(b) - value(a) || cmp(a, b)).slice(0, 10);
+  st.byInv = byInv; st.byDay = byDay;
+  return st;
+}
+function daySummary(day) {
+  const on = t => (t || "").slice(0, 10) === day, sales = {}, refunds = {}, out = { receipts: 0, cancelled: 0 };
+  const add = (t, k, v) => t[k] = r2((t[k] || 0) + v);
+  for (const s of DATA.sales) {
+    const made = on(s.timestamp), gone = s.cancelled && on(s.cancelled_at);
+    if (gone) out.cancelled++;
+    if (made && s.cancelled && (gone || !s.cancelled_at)) continue;
+    if (made) { out.receipts++; add(sales, s.payment, total(s)); }
+    for (const r of s.returns) if (on(r.timestamp)) add(refunds, s.payment, r.refund);
+    if (gone) add(refunds, s.payment, r2(total(s) - refunded(s)));
+  }
+  out.sales = r2(sum(Object.values(sales), x => x)); out.refunds = r2(sum(Object.values(refunds), x => x));
+  out.total = r2(out.sales - out.refunds);
+  out.net = {}; for (const k of new Set([...Object.keys(PAY), ...Object.keys(sales), ...Object.keys(refunds)])) out.net[k] = r2((sales[k] || 0) - (refunds[k] || 0));
+  return out;
+}
+function periodRange(k) {
+  if (k === "today") return [TODAY, TODAY];
+  if (k === "7days") return [addDays(TODAY, -6), TODAY];
+  if (k === "month") return [TODAY.slice(0, 8) + "01", TODAY];
+  if (k === "30days") return [addDays(TODAY, -29), TODAY];
+  if (k === "year") return [TODAY.slice(0, 5) + "01-01", TODAY];
+  if (k === "custom") return state.from <= state.to ? [state.from, state.to] : [state.to, state.from];
+  return ["0000-00-00", "9999-99-99"];
+}
+window.__check = { compute, daySummary, periodRange, stockStatus, value, get DATA() { return DATA; } }; // used by check.js
+
+/* ---------- small helpers ---------- */
+function h(tag, attrs, ...kids) { // text always goes in as text, never as HTML
+  const svg = ["svg", "path", "rect", "line", "text", "circle", "g"].includes(tag);
+  const el = svg ? document.createElementNS("http://www.w3.org/2000/svg", tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else el.setAttribute(k, v === true ? "" : v);
+  }
+  el.append(...kids.flat(3).filter(k => k != null && k !== false && k !== ""));
+  return el;
+}
+const ICON = {
+  home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", box: "M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8", receipt: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
+  chart: "M5 20v-7M12 20V5M19 20v-10", moves: "M7 4v13M3.5 13.5L7 17l3.5-3.5M17 20V7M13.500 10.500L17 7l3.500 3.500", eye: "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5",
+  eyeoff: "M4 4l16 16M9.500 6A9 9 0 0112 5.500C18 5.500 21.500 12 21.500 12a17 17 0 01-3 3.700M6.300 7.700A17 17 0 002.500 12S6 18.500 12 18.500a9 9 0 004-.9", refresh: "M20 11a8 8 0 10-2 6M20 5v6h-6",
+  moon: "M20 14.500A8.500 8.500 0 019.500 4a8.500 8.500 0 1010.500 10.500z", out: "M10 4H5v16h5M14 8l4 4-4 4M18 12H9", back: "M9 5l7 7-7 7", search: "M10.500 4a6.500 6.500 0 100 13 6.500 6.500 0 000-13M15.500 15.500L20 20", warn: "M12 4l9 16H3zM12 10v4M12 17v.5", go: "M14 6l-6 6 6 6",
+};
+const icon = (n, s = 22) => h("svg", { viewBox: "0 0 24 24", width: s, height: s, fill: "none", stroke: "currentColor", "stroke-width": 1.8, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, h("path", { d: ICON[n] }));
+const ltr = t => h("bdi", { dir: "ltr" }, String(t));
+const n0 = v => Math.round(v).toLocaleString("en-US");
+const n2 = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const cash = v => ltr(state.hide ? "••••" : n2(r2(v) || 0));
+const dateText = (s, o) => new Intl.DateTimeFormat("ar-EG-u-nu-latn", { timeZone: "UTC", ...o }).format(parse(s));
+const dayText = s => s === TODAY ? "النهارده" : s === addDays(TODAY, -1) ? "امبارح" : dateText(s, { weekday: "long", day: "numeric", month: "long" });
+const when = t => [dayText(t.slice(0, 10)), " · ", ltr(t.slice(11, 16))];
+const fold = s => String(s).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064b-\u0652]/g, "").replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+const matches = (q, ...parts) => { const t = fold(parts.join(" ")); return fold(q).split(/\s+/).every(w => t.includes(w)); };
+const TAG = { ok: ["good", "متوفر"], low: ["warn", "منخفض"], out: ["bad", "نفد"], cancelled: ["bad", "ملغاة"], returned: ["info", "مرتجعة"], partly: ["info", "مرتجع جزء منها"], edited: ["mute", "معدّلة"] };
+const tag = k => k ? h("span", { class: "tag " + TAG[k][0] }, TAG[k][1]) : null;
+
+/* ---------- state ---------- */
+const PERIODS = [["today", "النهارده"], ["7days", "آخر 7 أيام"], ["month", "الشهر ده"], ["30days", "آخر 30 يوم"], ["year", "السنة دي"], ["custom", "من – إلى"]];
+const state = { tab: "home", hide: store.get("hide") === "1", from: addDays(TODAY, -13), to: TODAY, synced: new Date(), table: false,
+  stock: { q: "", inv: "", st: "", sort: "name", n: 40 }, sales: { q: "", period: "7days", inv: "", n: 40 }, stats: { period: "30days" }, moves: { q: "", period: "7days", inv: "", n: 40 } };
+const TABS = [["home", "الرئيسية", "home"], ["stock", "المخازن", "box"], ["sales", "الفواتير", "receipt"], ["stats", "الإحصائيات", "chart"], ["moves", "الحركات", "moves"]];
+const $ = id => document.getElementById(id);
+const go = r => { if (location.hash.slice(1) === r) return; pushed = true; if (SHEETS[r.split("/")[0]]) inside++; location.hash = r; };
+
+/* ---------- building blocks ---------- */
+const card = (title, extra, ...kids) => h("section", { class: "card" }, (title || extra) && h("div", { class: "card-head" }, h("h2", null, title), extra), ...kids);
+const tile = (label, val, note, onclick) => h(onclick ? "button" : "div", { class: "tile", onclick, type: onclick && "button" }, h("span", { class: "tile-label" }, label), h("strong", null, val), note && h("span", { class: "tile-note" }, note));
+const link = (text, r, prep) => h("button", { class: "link", type: "button", onclick: () => { prep && prep(); go(r); } }, text);
+const empty = t => h("p", { class: "empty" }, t);
+const chips = (label, list, current, pick) => h("div", { class: "chips", role: "group", "aria-label": label }, list.map(([k, t]) => h("button", { type: "button", class: "chip", "aria-pressed": String(k === current), onclick: () => pick(k) }, t)));
+const invChips = f => chips("المخزن", [["", "كل المخازن"], ...places().map(i => [i.id, i.name])], f.inv, k => { f.inv = k; f.n = 40; render(); });
+function periodChips(f) {
+  return [chips("الفترة", PERIODS, f.period, k => { f.period = k; f.n = 40; render(); }), f.period === "custom" && h("div", { class: "dates" },
+    ["from", "to"].map(k => h("label", null, k === "from" ? "من" : "إلى", h("input", { type: "date", value: state[k], max: TODAY, onchange: e => { if (e.target.value) { state[k] = e.target.value; render(); } } }))))];
+}
+function search(f, hint, list) { // typing redraws only the list, so the keyboard stays open
+  return h("label", { class: "search" }, icon("search", 19), h("input", { type: "search", value: f.q, placeholder: hint, "aria-label": hint, enterkeyhint: "search", oninput: e => { f.q = e.target.value; f.n = 40; list(); } }));
+}
+function more(f, count, list) { return count > f.n && h("button", { class: "more", type: "button", onclick: () => { f.n += 40; list(); } }, "عرض المزيد (", ltr(count - f.n), ")"); }
+
+const saleRow = s => h("button", { class: "row", type: "button", onclick: () => go("sale/" + s.id) },
+  h("span", { class: "row-main" }, h("b", null, ltr(s.number), s.name && [" · ", s.name]), h("small", null, ltr(s.timestamp.slice(11, 16)), s.by && [" · ", s.by], " · ", invName(s.inventory)), h("span", { class: "tags" }, tag(saleStatus(s)), s.edits.length > 0 && tag("edited"))),
+  h("span", { class: "row-end" }, h("b", { class: s.cancelled ? "struck" : "" }, cash(s.cancelled ? total(s) : net(s))), h("small", null, PAY[s.payment] || s.payment, " · ", ltr(pieces(s)), " قطعة")));
+const productRow = (p, inv) => { const st = stockStatus(p, inv); return h("button", { class: "row", type: "button", onclick: () => go("product/" + p.id) },
+  h("span", { class: "row-main" }, h("b", null, p.name), h("small", null, ltr(p.sku), p.sku && p.category && " · ", p.category), h("small", { class: "prices" }, "بيع ", h("b", null, p.sell_price ? cash(p.sell_price) : "—"), "  ·  شراء ", h("b", null, cash(p.unit_price)))),
+  h("span", { class: "row-end" }, h("b", { class: "qty" }, ltr(n0(qty(p, inv)))), tag(st))); };
+const moveNote = m => (m.note || "").replace(/^Receipt /, "فاتورة ").replace(/(\S+)\s*->\s*(\S+)/, "من $1 إلى $2");
+const moveRow = (m, named = true) => { const isMove = m.reason === "Move", c = m.change; return h("div", { class: "row" },
+  h("span", { class: "delta " + (isMove || !c || DATA.undone.has(m.ref) || m.reason === "Undo" ? "" : c > 0 ? "up" : "down") }, ltr(isMove ? "⇄ " + n0(Math.abs(c)) : c > 0 ? "+" + n0(c) : c < 0 ? "−" + n0(-c) : "0")),
+  h("span", { class: "row-main" }, h("b", null, named ? m.name : reasonText(m.reason)), named && h("small", null, reasonText(m.reason), isMove && m.to && [": ", invName(m.inv), " ← ", invName(m.to)]),
+    m.note && h("small", null, moveNote(m)), DATA.undone.has(m.ref) && h("small", null, "اتعمل لها تراجع"), h("small", null, named ? ltr(m.at.slice(11, 16)) : when(m.at), m.by && [" · ", m.by], !isMove && m.inv && [" · ", invName(m.inv)])),
+  h("span", { class: "row-end" }, h("small", null, "بعدها"), h("b", null, ltr(n0(m.after))))); };
+function byDay(list, at, row, note) {
+  const out = []; let day = "", box;
+  for (const x of list) { const d = at(x).slice(0, 10); if (d !== day) { day = d; box = h("div", { class: "card list" }); out.push(h("div", { class: "day" }, h("h2", null, dayText(d)), note && note(d)), box); } box.append(row(x)); }
+  return out;
+}
+
+/* ---------- chart: sales per day (or month) ---------- */
+function salesChart(st, first, last) {
+  const months = (parse(last) - parse(first)) / DAY > 45, pts = [];
+  if (months) { const t = new Map(); for (const [d, v] of st.byDay) t.set(d.slice(0, 7), (t.get(d.slice(0, 7)) || 0) + v);
+    for (let y = +first.slice(0, 4), m = +first.slice(5, 7); `${y}-${pad(m)}` <= last.slice(0, 7); m === 12 ? (y++, m = 1) : m++) { const k = `${y}-${pad(m)}`; pts.push([k + "-01", t.get(k) || 0]); }
+  } else for (let d = first; d <= last; d = addDays(d, 1)) pts.push([d, st.byDay.get(d) || 0]);
+  const name = d => months ? dateText(d, { month: "long", year: "numeric" }) : dayText(d), short = d => months ? dateText(d, { month: "short" }) : `${+d.slice(8)}/${+d.slice(5, 7)}`;
+  const title = months ? "المبيعات كل شهر" : "المبيعات كل يوم", flip = h("button", { class: "link", type: "button", onclick: () => { state.table = !state.table; render(); } }, state.table ? "عرض كرسم" : "عرض كجدول");
+  if (state.table) return card(title, flip, h("table", null, h("thead", null, h("tr", null, h("th", null, months ? "الشهر" : "اليوم"), h("th", { class: "end" }, "المبيعات"))), h("tbody", null, [...pts].reverse().map(([d, v]) => h("tr", null, h("td", null, name(d)), h("td", { class: "end" }, cash(v)))))));
+  const box = h("div", { class: "chart" }), tip = h("div", { class: "tip", hidden: true });
+  const draw = () => {
+    const W = box.clientWidth, H = 190, top = 14, bottom = 24, side = 54; if (!W) return;
+    const hi = Math.max(1, ...pts.map(p => p[1])), lo = Math.min(0, ...pts.map(p => p[1]));
+    const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= raw);
+    const y1 = Math.ceil(hi / step) * step, y0 = Math.floor(lo / step) * step, y = v => top + (y1 - v) / (y1 - y0) * (H - top - bottom), w = (W - side) / pts.length;
+    const x = i => W - side - (i + .5) * w; // read from the right, like the page
+    const svg = h("svg", { width: W, height: H, role: "img", "aria-label": title });
+    for (let v = y0; v <= y1 + step / 2; v += step) svg.append(h("line", { x1: 0, x2: W - side, y1: y(v), y2: y(v), class: Math.abs(v) < step / 2 ? "axis" : "grid" }), h("text", { x: W - side + 8, y: y(v) + 4, class: "tick", "text-anchor": "start", direction: "ltr" }, state.hide ? "••" : y1 >= 10000 ? (v ? +(v / 1000).toFixed(1) + "K" : "0") : n0(v)));
+    const every = Math.ceil(pts.length / Math.max(2, Math.floor((W - side) / 52))), bw = Math.max(2, Math.min(24, w - 2));
+    pts.forEach(([d, v], i) => {
+      const a = y(0), b = y(v), r = Math.min(4, bw / 2, Math.abs(a - b)), s = v >= 0 ? 1 : -1, l = x(i) - bw / 2, rr = l + bw;
+      const bar = v ? h("path", { class: "bar", d: `M${l} ${a}V${b + s * r}Q${l} ${b} ${l + r} ${b}H${rr - r}Q${rr} ${b} ${rr} ${b + s * r}V${a}Z` }) : null;
+      const show = () => { box.querySelectorAll(".bar.on").forEach(e => e.classList.remove("on")); bar && bar.classList.add("on"); tip.replaceChildren(h("b", null, cash(v)), h("span", null, name(d))); tip.hidden = false; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x(i) - tip.offsetWidth / 2)) + "px"; };
+      const hide = () => { tip.hidden = true; bar && bar.classList.remove("on"); };
+      if (bar) svg.append(bar);
+      svg.append(h("rect", { x: x(i) - w / 2, y: 0, width: w, height: H, fill: "transparent", tabindex: 0, role: "img", "aria-label": `${name(d)}: ${state.hide ? "" : n2(r2(v))}`, onpointerenter: show, onpointerdown: show, onfocus: show, onpointerleave: hide, onblur: hide }));
+      if (i % every === 0) svg.append(h("text", { x: x(i), y: H - 6, class: "tick", "text-anchor": "middle", direction: "ltr" }, short(d)));
+    });
+    box.replaceChildren(svg, tip);
+  };
+  new ResizeObserver(draw).observe(box);
+  return card(title, flip, box);
+}
+const bars = (rows, onclick) => { const max = Math.max(1, ...rows.map(r => r.v)); return h("div", { class: "bars" }, rows.map(r => h(onclick ? "button" : "div", { class: "hbar", type: onclick && "button", onclick: onclick && (() => onclick(r)) }, h("span", null, r.name), h("b", null, r.text), h("i", null, h("u", { style: `width:${Math.max(0, r.v) / max * 100}%` })), r.note && h("small", null, r.note)))); };
+
+/* ---------- pages ---------- */
+const PAGES = {
+  home() {
+    const d = daySummary(TODAY), y = daySummary(addDays(TODAY, -1)), st = compute(TODAY, TODAY), low = DATA.products.filter(p => stockStatus(p) !== "ok").sort((a, b) => qty(a) - qty(b));
+    return [
+      h("section", { class: "hero" }, h("span", null, "مبيعات النهارده"), h("strong", null, cash(d.total)), h("span", { class: "hero-note" }, "امبارح ", cash(y.total)),
+        h("div", { class: "hero-row" }, h("div", null, h("small", null, "الفواتير"), h("b", null, ltr(d.receipts))), h("div", null, h("small", null, "الربح"), h("b", null, cash(st.profit))), h("div", null, h("small", null, "المرتجع"), h("b", null, cash(d.refunds))))),
+      card("الفلوس دخلت إزاي", null, h("dl", null, Object.entries(d.net).map(([k, v]) => h("div", null, h("dt", null, PAY[k] || k), h("dd", null, cash(v)))))),
+      card("محتاج تشتريه", link("الكل", "stock", () => { state.stock.st = "low"; state.stock.inv = ""; state.stock.q = ""; }), low.length ? h("div", { class: "list" }, low.slice(0, 5).map(p => productRow(p))) : empty("كل المنتجات كميتها كويسة.")),
+      card("آخر الفواتير", link("الكل", "sales"), DATA.sales.length ? h("div", { class: "list" }, DATA.sales.slice(0, 5).map(saleRow)) : empty("لسه مفيش فواتير.")),
+    ];
+  },
+  stock() {
+    const f = state.stock, list = h("div"), fill = () => {
+      const rows = DATA.products.filter(p => (!f.inv || qty(p, f.inv) > 0 || f.st) && (!f.st || (f.st === "low" ? stockStatus(p, f.inv) !== "ok" : stockStatus(p, f.inv) === f.st)) && matches(f.q, p.name, p.sku, p.category, p.location));
+      const by = { name: (a, b) => a.name.localeCompare(b.name, "ar"), few: (a, b) => qty(a, f.inv) - qty(b, f.inv), value: (a, b) => value(b, f.inv) - value(a, f.inv), price: (a, b) => b.sell_price - a.sell_price }[f.sort];
+      rows.sort(by);
+      list.replaceChildren(h("p", { class: "count" }, ltr(rows.length), " منتج"), rows.length ? h("div", { class: "card list" }, rows.slice(0, f.n).map(p => productRow(p, f.inv))) : empty("مفيش منتجات بالبحث ده."), more(f, rows.length, fill) || "");
+    };
+    fill();
+    return [invChips(f),
+      h("div", { class: "tiles three" }, tile("القطع", ltr(n0(sum(DATA.products, p => qty(p, f.inv))))), tile("القيمة بسعر الشراء", cash(sum(DATA.products, p => value(p, f.inv)))), tile("القيمة بسعر البيع", cash(sum(DATA.products, p => qty(p, f.inv) * p.sell_price)), DATA.products.some(p => !p.sell_price && qty(p, f.inv)) && "فيه منتجات من غير سعر بيع")),
+      search(f, "ابحث بالاسم أو رقم القطعة أو الفئة", fill),
+      h("div", { class: "line" }, chips("الحالة", [["", "الكل"], ["low", "منخفض أو نفد"]], f.st, k => { f.st = k; render(); }),
+        h("select", { "aria-label": "الترتيب", onchange: e => { f.sort = e.target.value; fill(); } }, [["name", "بالاسم"], ["few", "الأقل كمية"], ["value", "الأعلى قيمة"], ["price", "الأعلى سعرًا"]].map(([k, t]) => h("option", { value: k, selected: k === f.sort }, t)))), list];
+  },
+  sales() {
+    const f = state.sales, [a, b] = periodRange(f.period), list = h("div"), fill = () => {
+      const rows = DATA.sales.filter(s => { const d = s.timestamp.slice(0, 10); return a <= d && d <= b && (!f.inv || s.inventory === f.inv) && matches(f.q, s.number, s.name, s.by, s.note, ...s.lines.map(l => l.name + " " + l.sku)); });
+      list.replaceChildren(h("p", { class: "count" }, ltr(rows.length), " فاتورة · المجموع ", h("b", null, cash(sum(rows, net)))), ...(rows.length ? byDay(rows.slice(0, f.n), s => s.timestamp, saleRow, d => h("span", null, cash(sum(rows.filter(s => s.timestamp.startsWith(d)), net)))) : [empty("مفيش فواتير في الفترة دي.")]), more(f, rows.length, fill) || "");
+    };
+    fill();
+    return [search(f, "ابحث برقم الفاتورة أو الاسم أو المنتج أو البائع", fill), periodChips(f), invChips(f), list];
+  },
+  stats() {
+    const f = state.stats, [a, b] = periodRange(f.period), st = compute(a, b);
+    return [periodChips(f),
+      h("div", { class: "tiles" }, tile("المبيعات", cash(st.value), "بعد الخصم والمرتجع"), tile("الربح", cash(st.profit), st.complete ? null : "فيه منتجات من غير سعر شراء"), tile("الفواتير", ltr(n0(st.sales)), ["متوسط الفاتورة ", cash(st.sales ? st.value / st.sales : 0)]), tile("القطع المباعة", ltr(n0(st.units)), ["مرتجع ", ltr(n0(st.returned)), " · وارد ", ltr(n0(st.received))])),
+      a !== b && salesChart(st, a, b),
+      card("الأكثر مبيعًا", null, st.best.length ? bars(st.best.map(x => ({ id: x.id, name: x.name, v: x.units, text: [ltr(n0(x.units)), " قطعة"], note: ["مبيعات ", cash(x.value), " · ربح ", cash(x.profit)] })), r => go("product/" + r.id)) : empty("مفيش مبيعات في الفترة دي.")),
+      card("مبيعات كل مخزن", null, bars(DATA.inventories.filter(i => !i.archived || st.byInv.get(i.id)).map(i => ({ name: i.name, v: st.byInv.get(i.id) || 0, text: cash(st.byInv.get(i.id) || 0) })).sort((x, y) => y.v - x.v))),
+      card("واقف في المخزن ومتباعش", null, st.unsold.length ? h("div", { class: "list" }, st.unsold.map(p => h("button", { class: "row", type: "button", onclick: () => go("product/" + p.id) }, h("span", { class: "row-main" }, h("b", null, p.name), h("small", null, ltr(n0(qty(p))), " قطعة")), h("span", { class: "row-end" }, h("b", null, cash(value(p))), h("small", null, "بسعر الشراء"))))) : empty("كل المنتجات اتباع منها في الفترة دي."))];
+  },
+  moves() {
+    const f = state.moves, [a, b] = periodRange(f.period), list = h("div"), fill = () => {
+      const rows = DATA.shown.filter(m => { const d = m.at.slice(0, 10); return a <= d && d <= b && (!f.inv || (m.inv || MAIN) === f.inv || m.to === f.inv) && matches(f.q, m.name, m.sku, reasonText(m.reason), m.by, moveNote(m)); });
+      list.replaceChildren(h("p", { class: "count" }, ltr(rows.length), " حركة"), ...(rows.length ? byDay(rows.slice(0, f.n), m => m.at, m => moveRow(m)) : [empty("مفيش حركات في الفترة دي.")]), more(f, rows.length, fill) || "");
+    };
+    fill();
+    return [search(f, "ابحث بالمنتج أو السبب أو المستخدم", fill), periodChips(f), invChips(f), list];
+  },
+};
+
+/* ---------- details ---------- */
+const SHEETS = {
+  product(id) {
+    const p = product(+id); if (!p) return ["منتج", empty("المنتج ده مش موجود.")];
+    const st = stockStatus(p), gain = p.sell_price - p.unit_price;
+    return [p.name, h("p", { class: "sub" }, ltr(p.sku), p.sku && p.category && " · ", p.category, p.location && [" · مكان ", ltr(p.location)], " ", tag(st)),
+      h("div", { class: "tiles" }, tile("الكمية", ltr(n0(qty(p))), p.pieces_per_box > 0 && [ltr(+(qty(p) / p.pieces_per_box).toFixed(2)), " كرتونة"]), tile("سعر البيع", p.sell_price ? cash(p.sell_price) : "—"), tile("سعر الشراء", cash(p.unit_price)), tile("ربح القطعة", p.sell_price ? cash(gain) : "—", p.unit_price > 0 && p.sell_price > 0 && [ltr(Math.round(gain / p.unit_price * 100) + "%"), " من الشراء"])),
+      card("في كل مخزن", null, bars(DATA.inventories.filter(i => !i.archived || qty(p, i.id)).map(i => ({ name: i.name, v: qty(p, i.id), text: ltr(n0(qty(p, i.id))) })))),
+      h("dl", { class: "card" }, h("div", null, h("dt", null, "التنبيه عند"), h("dd", null, ltr(p.min_quantity))), h("div", null, h("dt", null, "القيمة بسعر الشراء"), h("dd", null, cash(value(p)))), p.returned_quantity > 0 && h("div", null, h("dt", null, "مرتجعات تالفة"), h("dd", null, ltr(p.returned_quantity)))),
+      card("آخر الحركات", null, h("div", { class: "list" }, DATA.shown.filter(m => m.pid === p.id).slice(0, 12).map(m => moveRow(m, false))))];
+  },
+  sale(id) {
+    const s = DATA.sales.find(x => x.id === id); if (!s) return ["فاتورة", empty("الفاتورة دي مش موجودة.")];
+    const profit = s.cancelled ? 0 : sum(s.lines, l => l.cost > 0 ? l.qty * l.price * factor(s) - l.qty * l.cost : 0) - sum(s.returns, r => sum(refundParts(s, r), ([i, l, a]) => l.cost > 0 ? a - i.qty * l.cost : 0));
+    const line = (t, v, c) => h("div", { class: c }, h("dt", null, t), h("dd", null, v));
+    return [["فاتورة ", ltr(s.number)], h("p", { class: "sub" }, when(s.timestamp), " ", tag(saleStatus(s)), s.edits.length > 0 && tag("edited")),
+      h("dl", { class: "card" }, s.name && line("الاسم", s.name), s.by && line("البائع", s.by), line("المخزن", invName(s.inventory)), line("الدفع", PAY[s.payment] || s.payment), s.note && line("ملحوظة", s.note)),
+      card("المنتجات", null, h("div", { class: "list" }, s.lines.map(l => h("button", { class: "row", type: "button", onclick: () => go("product/" + l.product_id) }, h("span", { class: "row-main" }, h("b", null, l.name), h("small", null, ltr(l.qty), " × ", cash(l.price), l.returned > 0 && [" · رجع ", ltr(l.returned)])), h("span", { class: "row-end" }, h("b", null, cash(l.qty * l.price)))))),
+        h("dl", { class: "totals" }, s.discount > 0 && [line("المجموع", cash(subtotal(s))), line("خصم", ltr(state.hide ? "••••" : "−" + n2(s.discount)))], line("الإجمالي", cash(total(s)), "big"), refunded(s) > 0 && [line("المسترد", ltr(state.hide ? "••••" : "−" + n2(refunded(s)))), line("الباقي للمحل", cash(net(s)), "big")], !s.cancelled && line("الربح", cash(profit)))),
+      (s.returns.length || s.edits.length || s.cancelled) && card("حصل عليها إيه", null, h("div", { class: "list" },
+        [...s.returns.map(r => [r.timestamp, r.by, "إرجاع " + refundParts(s, r).map(([i, l]) => `${i.qty} × ${l.name}${i.defective ? " (تالف)" : ""}`).join("، ")]), ...s.edits.map(e => [e.timestamp, e.by, "تعديل الفاتورة"]), ...(s.cancelled ? [[s.cancelled_at, s.cancelled_by, "إلغاء الفاتورة"]] : [])].sort((x, y) => x[0] < y[0] ? -1 : 1)
+          .map(([t, by, text]) => h("div", { class: "row" }, h("span", { class: "row-main" }, h("b", null, text), h("small", null, when(t), " · ", by))))))];
+  },
+};
+
+/* ---------- navigation ---------- */
+let inside = 0, pushed = false; // details opened from here: "back" returns through them
+function render() {
+  $("title").textContent = TABS.find(t => t[0] === state.tab)[1];
+  $("page").replaceChildren(...[PAGES[state.tab]()].flat(3).filter(Boolean));
+  for (const c of $("page").querySelectorAll(".chips")) { const on = c.querySelector("[aria-pressed=true]"); if (on) c.scrollLeft += on.getBoundingClientRect().left + on.offsetWidth / 2 - c.getBoundingClientRect().left - c.clientWidth / 2; }
+  for (const b of $("nav").children) b.dataset.tab === state.tab ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current");
+  $("eye").replaceChildren(icon(state.hide ? "eyeoff" : "eye")); $("eye").setAttribute("aria-label", state.hide ? "إظهار الفلوس" : "إخفاء الفلوس");
+  $("synced").replaceChildren("تحديث ", ltr(`${pad(state.synced.getHours())}:${pad(state.synced.getMinutes())}`));
+}
+function route() {
+  const [name, id] = location.hash.slice(1).split("/"), sheet = $("sheet");
+  if (SHEETS[name]) {
+    const [title, ...body] = SHEETS[name](id);
+    $("sheet-title").replaceChildren(...[title].flat()); $("sheet-body").replaceChildren(...body.flat(3).filter(Boolean));
+    sheet.hidden = false; $("app").inert = true; document.body.classList.add("locked"); sheet.scrollTop = 0; $("sheet-back").focus({ preventScroll: true });
+    return;
+  }
+  sheet.hidden = true; $("app").inert = false; document.body.classList.remove("locked"); inside = 0;
+  const tab = PAGES[name] ? name : "home";
+  if (tab !== state.tab || !$("page").firstChild) { state.tab = tab; render(); window.scrollTo(0, 0); }
+}
+function closeSheet() { inside > 0 ? history.back() : go(state.tab); }
+function toast(t) { const e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2600); }
+function theme(t) { document.documentElement.dataset.theme = t; store.set("theme", t); }
+function enter() { $("login").hidden = true; $("app").hidden = false; $("shop").textContent = DATA.shop; route(); if (SHEETS[location.hash.slice(1).split("/")[0]]) render(); }
+function leave(text) { $("app").hidden = true; $("sheet").hidden = true; document.body.classList.remove("locked"); $("login").hidden = false; $("problem").textContent = text || ""; }
+let busy = false;
+async function load(ask) { // ask: a press on a button (only then may Google's window open)
+  if (busy) return; busy = true;
+  const first = !DATA.shop; $("enter").disabled = true; $("refresh").classList.add("turning"); $("problem").textContent = "";
+  try {
+    let token = access.get();
+    if (!token) { if (!ask) throw new Problem("", true); token = await access.ask(!store.get("known")); store.set("known", "1"); }
+    if (first) $("problem").textContent = "بيقرا بيانات المحل…";
+    use(await readShop(token)); state.synced = new Date(); $("problem").textContent = ""; enter(); if (ask && !first) toast("البيانات اتحدّثت");
+  } catch (e) {
+    const text = e instanceof Problem ? e.message : "حصلت مشكلة في قراية البيانات. جرب تاني.";
+    if (!(e instanceof Problem)) console.error(e);
+    if (e.signin && ask) store.set("known", null);
+    first ? $("problem").textContent = text : text && toast(text); // what was read before stays on the screen
+  } finally { busy = false; $("enter").disabled = false; $("refresh").classList.remove("turning"); }
+}
+
+for (const [k, t, i] of TABS) $("nav").append(h("button", { type: "button", "data-tab": k, onclick: () => go(k) }, icon(i), h("span", null, t)));
+$("refresh").append(icon("refresh")); $("theme").append(icon("moon")); $("logout").append(icon("out")); $("sheet-back").append(icon("back", 24)); $("mark").append(icon("box", 34));
+$("refresh").onclick = () => EXAMPLE ? (state.synced = new Date(), render(), toast("ده نموذج: البيانات تجريبية.")) : load(true);
+$("theme").onclick = () => theme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+$("eye").onclick = () => { state.hide = !state.hide; store.set("hide", state.hide ? "1" : "0"); render(); };
+$("logout").onclick = () => { if (!EXAMPLE) { store.set("pass", null); store.set("known", null); DATA = { ...DATA, shop: "" }; $("page").replaceChildren(); $("sheet-body").replaceChildren(); } leave(); };
+$("enter").onclick = () => EXAMPLE ? enter() : load(true);
+$("sheet-back").onclick = closeSheet;
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+addEventListener("hashchange", () => { if (!pushed && inside > 0) inside--; pushed = false; if (!$("app").hidden) route(); });
+theme(store.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+if (EXAMPLE) { use(example()); $("enter").textContent = "ادخل النموذج"; $("about").textContent = "نموذج للموبايل ببيانات تجريبية."; } else {
+  $("demo").hidden = true; if (access.get()) load(false);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("app").hidden && Date.now() - state.synced > 120e3 && access.get()) load(false); }); // back to the page: fresh numbers
+}
+</script>
+</body>
+</html>
